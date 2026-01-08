@@ -14,5 +14,6 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\Shared\Chatter.Shared.csproj" />
+    <ProjectReference Include="..\..\Database\Chatter.Database.csproj" />
   </ItemGroup>
 </Project>

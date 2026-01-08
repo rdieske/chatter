@@ -1,2 +1,0 @@
-C:\src\chatter\src\Gateway\wwwroot\index.html
-wwwroot\index.html

@@ -1,0 +1,6 @@
+@Chatter.Service.Weather_HostAddress = http://localhost:5255
+
+GET {{Chatter.Service.Weather_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

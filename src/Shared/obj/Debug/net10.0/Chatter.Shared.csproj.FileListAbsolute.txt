@@ -1,0 +1,11 @@
+C:\src\chatter\src\Shared\bin\Debug\net10.0\Chatter.Shared.deps.json
+C:\src\chatter\src\Shared\bin\Debug\net10.0\Chatter.Shared.dll
+C:\src\chatter\src\Shared\bin\Debug\net10.0\Chatter.Shared.pdb
+C:\src\chatter\src\Shared\obj\Debug\net10.0\Chatter.Shared.GeneratedMSBuildEditorConfig.editorconfig
+C:\src\chatter\src\Shared\obj\Debug\net10.0\Chatter.Shared.AssemblyInfoInputs.cache
+C:\src\chatter\src\Shared\obj\Debug\net10.0\Chatter.Shared.AssemblyInfo.cs
+C:\src\chatter\src\Shared\obj\Debug\net10.0\Chatter.Shared.csproj.CoreCompileInputs.cache
+C:\src\chatter\src\Shared\obj\Debug\net10.0\Chatter.Shared.dll
+C:\src\chatter\src\Shared\obj\Debug\net10.0\refint\Chatter.Shared.dll
+C:\src\chatter\src\Shared\obj\Debug\net10.0\Chatter.Shared.pdb
+C:\src\chatter\src\Shared\obj\Debug\net10.0\ref\Chatter.Shared.dll

@@ -1,0 +1,64 @@
+version: '3.9'
+
+services:
+  redis:
+    image: redis:alpine
+    ports:
+      - "6379:6379"
+
+  gateway:
+    image: ${DOCKER_REGISTRY-}gateway
+    build:
+      context: .
+      dockerfile: src/Gateway/Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - AI_SERVICE_URL=http://ai-service:8080
+      - SENSOR_SERVICE_URL=http://sensor-service:8080
+    depends_on:
+      - ai-service
+      - sensor-service
+      - redis
+
+  ai-service:
+    image: ${DOCKER_REGISTRY-}ai-service
+    build:
+      context: .
+      dockerfile: src/Services/AI/Dockerfile
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - WEATHER_SERVICE_URL=http://weather-service:8080
+    depends_on:
+      - weather-service
+
+  weather-service:
+    image: ${DOCKER_REGISTRY-}weather-service
+    build:
+      context: .
+      dockerfile: src/Services/Weather/Dockerfile
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+
+  sensor-service:
+    image: ${DOCKER_REGISTRY-}sensor-service
+    build:
+      context: .
+      dockerfile: src/Services/Sensors/Dockerfile
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - Redis__ConnectionString=redis:6379
+    depends_on:
+      - redis
+
+  telemetry-service:
+    image: ${DOCKER_REGISTRY-}telemetry-service
+    build:
+      context: .
+      dockerfile: src/Services/Telemetry/Dockerfile
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - Redis__ConnectionString=redis:6379
+    depends_on:
+      - redis

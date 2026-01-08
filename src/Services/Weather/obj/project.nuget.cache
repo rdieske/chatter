@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "dgSpecHash": "8wq3XNRip0Y=",
+  "success": true,
+  "projectFilePath": "C:\\src\\chatter\\src\\Services\\Weather\\Chatter.Service.Weather.csproj",
+  "expectedPackageFiles": [
+    "C:\\Users\\rdies\\.nuget\\packages\\microsoft.aspnetcore.openapi\\10.0.0\\microsoft.aspnetcore.openapi.10.0.0.nupkg.sha512",
+    "C:\\Users\\rdies\\.nuget\\packages\\microsoft.openapi\\2.0.0\\microsoft.openapi.2.0.0.nupkg.sha512"
+  ],
+  "logs": []
+}

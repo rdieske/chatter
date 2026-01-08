@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chatter | AI Microservice POC</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --chat-bg: #1e293b;
+            --accent: #3b82f6;
+            --text: #e2e8f0;
+            --user-msg: #3b82f6;
+            --ai-msg: #334155;
+        }
+
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text);
+            margin: 0;
+            display: flex;
+            height: 100vh;
+        }
+
+        /* Sidebar for Sensors */
+        .sidebar {
+            width: 300px;
+            background-color: var(--chat-bg);
+            padding: 20px;
+            border-right: 1px solid #334155;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        h2 {
+            font-size: 1.2rem;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            margin-bottom: 10px;
+        }
+
+        .sensor-card {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        input {
+            background: #0f172a;
+            border: 1px solid #475569;
+            color: white;
+            padding: 8px;
+            border-radius: 4px;
+            width: 100%;
+        }
+
+        button {
+            background: var(--accent);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+        button:hover {
+            opacity: 0.9;
+        }
+
+        /* Main Chat Area */
+        .main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            max-width: 900px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        .chat-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .message {
+            max-width: 80%;
+            padding: 12px 18px;
+            border-radius: 12px;
+            line-height: 1.5;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .message.user {
+            align-self: flex-end;
+            background-color: var(--user-msg);
+            border-bottom-right-radius: 2px;
+        }
+
+        .message.ai {
+            align-self: flex-start;
+            background-color: var(--ai-msg);
+            border-bottom-left-radius: 2px;
+        }
+
+        .input-area {
+            padding: 20px;
+            background-color: var(--bg-color);
+            border-top: 1px solid #334155;
+            display: flex;
+            gap: 10px;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Typing cursor */
+        .cursor::after {
+            content: '▋';
+            animation: blink 1s step-start infinite;
+        }
+
+        @keyframes blink {
+            50% {
+                opacity: 0;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="sidebar">
+        <div>
+            <h2>IoT Control</h2>
+            <p style="font-size: 0.8rem; color: #94a3b8;">Simulate sensor readings. Data is sent to Redis &rarr;
+                Telemetry Service.</p>
+        </div>
+
+        <div class="sensor-card">
+            <label>Temperature (°C)</label>
+            <div class="input-group">
+                <input type="number" id="tempInput" value="22.5" step="0.1">
+                <button onclick="sendSensor('temp')">Send</button>
+            </div>
+        </div>
+
+        <div class="sensor-card">
+            <label>Humidity (%)</label>
+            <div class="input-group">
+                <input type="number" id="humInput" value="45" step="1">
+                <button onclick="sendSensor('humidity')">Send</button>
+            </div>
+        </div>
+
+        <div id="statusLog" style="font-size: 0.8rem; color: #4ade80; margin-top: auto;"></div>
+        <div style="font-size: 0.7rem; color: #64748b; margin-top: 10px; border-top: 1px solid #334155; padding-top: 10px;"
+            id="versionDisplay">
+            Loading version...
+        </div>
+    </div>
+
+    <div class="main">
+        <div class="chat-container" id="chatContainer">
+            <div class="message ai">
+                Hello! I am your AI Microservice Agent. <br>
+                You can ask me about the weather (I'll check the Weather Plugin) or chat with me. <br>
+                <i>Try: "What is the weather?"</i>
+            </div>
+        </div>
+
+        <div class="input-area">
+            <input type="text" id="chatInput" placeholder="Type your message..." onkeypress="handleEnter(event)">
+            <button onclick="sendMessage()">Send</button>
+        </div>
+    </div>
+
+    <script>
+        // Init
+        document.addEventListener('DOMContentLoaded', async () => {
+            try {
+                const res = await fetch('/api/version');
+                const data = await res.json();
+                document.getElementById('versionDisplay').textContent = `${data.version} (${data.runtime})`;
+            } catch (e) {
+                document.getElementById('versionDisplay').textContent = 'v?.?.?';
+            }
+        });
+
+        async function sendMessage() {
+            const input = document.getElementById('chatInput');
+            const text = input.value.trim();
+            if (!text) return;
+
+            // Add User Message
+            addMessage(text, 'user');
+            input.value = '';
+
+            // Create AI Message Receptacle
+            const aiMsgDiv = addMessage('', 'ai');
+            aiMsgDiv.classList.add('cursor');
+
+            try {
+                const response = await fetch('/api/chat', {
+                    method: 'POST',
+                    body: text
+                });
+
+                if (!response.ok) throw new Error('Network error');
+
+                // Read the stream
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder();
+
+                let isThinking = false;
+
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+
+                    const chunk = decoder.decode(value, { stream: true });
+                    const lines = chunk.split('\n');
+
+                    for (const line of lines) {
+                        if (line.startsWith('data: ')) {
+                            const data = line.slice(6).trim(); // Fix: Trim whitespace for standard matching
+                            if (data === '[DONE]') break;
+
+                            // JSON Protocol Logic
+                            try {
+                                const msg = JSON.parse(data);
+
+                                if (msg.type === 'thinking') {
+                                    // Thinking -> OVERWRITE
+                                    aiMsgDiv.innerHTML = `<span style="color: #94a3b8; font-style: italic;">*${msg.text}*</span>`;
+                                    isThinking = true;
+                                } else if (msg.type === 'token') {
+                                    // Token -> APPEND
+                                    if (isThinking) {
+                                        aiMsgDiv.innerHTML = ''; // Clear thinking placeholder
+                                        isThinking = false;
+                                    }
+                                    aiMsgDiv.textContent += msg.text + ' '; // Use textContent for safety or innerHTML if formatted
+                                } else if (msg.type === 'error') {
+                                    aiMsgDiv.innerHTML += `<br><span style="color: red;">Error: ${msg.text}</span>`;
+                                }
+                            } catch (e) {
+                                // Fallback for plain text or errors
+                                console.warn('Non-JSON data received:', data);
+                            }
+
+                            // Auto scroll
+                            const container = document.getElementById('chatContainer');
+                            container.scrollTop = container.scrollHeight;
+                        }
+                    }
+                }
+            } catch (err) {
+                aiMsgDiv.textContent += " [Error: " + err.message + "]";
+            } finally {
+                aiMsgDiv.classList.remove('cursor');
+            }
+        }
+
+        function addMessage(text, type) {
+            const container = document.getElementById('chatContainer');
+            const div = document.createElement('div');
+            div.className = `message ${type}`;
+            div.textContent = text; // or innerHTML depending on trust level
+            container.appendChild(div);
+            container.scrollTop = container.scrollHeight;
+            return div;
+        }
+
+        async function sendSensor(type) {
+            const input = document.getElementById(type === 'temp' ? 'tempInput' : 'humInput');
+            const value = parseFloat(input.value);
+            const unit = type === 'temp' ? 'C' : '%';
+
+            try {
+                const res = await fetch(`/api/sensor/${type}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ value, unit })
+                });
+
+                if (res.ok) {
+                    const log = document.getElementById('statusLog');
+                    log.textContent = `Sent ${type}: ${value}`;
+                    setTimeout(() => log.textContent = '', 3000);
+                }
+            } catch (err) {
+                alert("Failed to send sensor data");
+            }
+        }
+
+        function handleEnter(e) {
+            if (e.key === 'Enter') sendMessage();
+        }
+    </script>
+</body>
+
+</html>
